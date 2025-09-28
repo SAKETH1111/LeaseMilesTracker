@@ -13,11 +13,14 @@ struct SettingsView: View {
     @State private var notificationPermissionStatus: UNAuthorizationStatus = .notDetermined
     
     init() {
+        print("SettingsView init called")
         // We'll initialize the store properly in onAppear
         do {
             let container = try ModelContainer(for: LeaseSettings.self, MileageEntry.self)
             _settingsStore = StateObject(wrappedValue: LeaseSettingsStore(modelContext: ModelContext(container)))
+            print("SettingsView init completed successfully")
         } catch {
+            print("SettingsView init error: \(error)")
             fatalError("Could not initialize ModelContainer: \(error)")
         }
     }
@@ -25,6 +28,9 @@ struct SettingsView: View {
     var body: some View {
         NavigationView {
             List {
+                // Debug logging
+                let _ = print("SettingsView body called - settings count: \(settings.count)")
+                
                 if let settings = settings.first {
                     Section("Lease Details") {
                         NavigationLink("Edit Lease Settings") {
@@ -129,6 +135,8 @@ struct EditLeaseSettingsView: View {
     
     @State private var leaseStartDate: Date
     @State private var leaseEndDate: Date
+    @State private var endDateSelectionType: EndDateSelectionType
+    @State private var presetYears: Int
     @State private var startingOdometer: String
     @State private var allowedMilesTotal: String
     @State private var costPerMile: String
@@ -144,6 +152,8 @@ struct EditLeaseSettingsView: View {
         self.settings = settings
         _leaseStartDate = State(initialValue: settings.leaseStartDate)
         _leaseEndDate = State(initialValue: settings.leaseEndDate)
+        _endDateSelectionType = State(initialValue: settings.endDateSelectionType)
+        _presetYears = State(initialValue: settings.presetYears)
         _startingOdometer = State(initialValue: "\(settings.startingOdometer)")
         _allowedMilesTotal = State(initialValue: "\(settings.allowedMilesTotal)")
         _costPerMile = State(initialValue: "\(settings.costPerMile)")
@@ -165,7 +175,13 @@ struct EditLeaseSettingsView: View {
             Form {
                 Section("Lease Details") {
                     DatePicker("Lease Start Date", selection: $leaseStartDate, displayedComponents: .date)
-                    DatePicker("Lease End Date", selection: $leaseEndDate, displayedComponents: .date)
+                    
+                    EndDateSelectionView(
+                        selectionType: $endDateSelectionType,
+                        presetYears: $presetYears,
+                        manualEndDate: $leaseEndDate,
+                        leaseStartDate: leaseStartDate
+                    )
                 }
                 
                 Section("Odometer") {
@@ -264,6 +280,8 @@ struct EditLeaseSettingsView: View {
         Task {
             settings.leaseStartDate = leaseStartDate
             settings.leaseEndDate = leaseEndDate
+            settings.endDateSelectionType = endDateSelectionType
+            settings.presetYears = presetYears
             settings.startingOdometer = Int(startingOdometer) ?? 0
             settings.allowedMilesTotal = Int(allowedMilesTotal) ?? 0
             settings.costPerMile = Decimal(string: costPerMile) ?? 0

@@ -56,7 +56,9 @@ struct DashboardContent: View {
     var body: some View {
         VStack(spacing: 16) {
             DashboardMetrics(settings: settings, entries: entries)
+            MonthlyAnalysisView(settings: settings, entries: entries)
             AddEntryButton(showingAddEntry: $showingAddEntry)
+            DisclaimerView()
         }
     }
 }
@@ -236,6 +238,215 @@ struct ProjectedOverageCard: View {
         .overlay(
             RoundedRectangle(cornerRadius: 12)
                 .stroke(Color.red.opacity(0.3), lineWidth: 1)
+        )
+    }
+}
+
+struct MonthlyAnalysisView: View {
+    let settings: LeaseSettings
+    let entries: [MileageEntry]
+    
+    var body: some View {
+        let snapshot = LeaseCalculator.calculateSnapshot(settings: settings, entries: entries)
+        let analysis = calculateMonthlyAnalysis(settings: settings, snapshot: snapshot)
+        
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Image(systemName: "chart.line.uptrend.xyaxis")
+                    .foregroundColor(.blue)
+                Text("Monthly Analysis")
+                    .font(.headline)
+                    .foregroundColor(.primary)
+                Spacer()
+            }
+            
+            VStack(spacing: 8) {
+                MonthlyPacingCard(analysis: analysis)
+                MonthlyRecommendationCard(analysis: analysis)
+                MonthlyTrendCard(analysis: analysis)
+            }
+        }
+        .padding()
+        .background(Color(.systemGray6))
+        .cornerRadius(12)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color(.systemGray4), lineWidth: 0.5)
+        )
+    }
+    
+    private func calculateMonthlyAnalysis(settings: LeaseSettings, snapshot: LeaseSnapshot) -> MonthlyAnalysis {
+        let totalMonths = Calendar.current.dateComponents([.month], from: settings.leaseStartDate, to: settings.leaseEndDate).month ?? 1
+        let monthsElapsed = Calendar.current.dateComponents([.month], from: settings.leaseStartDate, to: Date()).month ?? 0
+        let monthsRemaining = max(1, totalMonths - monthsElapsed)
+        
+        let monthlyAllowance = settings.allowedMilesTotal / totalMonths
+        let currentMonthlyAverage = monthsElapsed > 0 ? snapshot.milesDriven / monthsElapsed : 0
+        let recommendedMonthlyMiles = snapshot.remainingMiles / monthsRemaining
+        
+        let isOnTrack = currentMonthlyAverage <= monthlyAllowance
+        let projectedEndMiles = snapshot.milesDriven + (currentMonthlyAverage * monthsRemaining)
+        let projectedOverage = max(0, projectedEndMiles - settings.allowedMilesTotal)
+        
+        return MonthlyAnalysis(
+            monthlyAllowance: monthlyAllowance,
+            currentMonthlyAverage: currentMonthlyAverage,
+            recommendedMonthlyMiles: recommendedMonthlyMiles,
+            isOnTrack: isOnTrack,
+            projectedOverage: projectedOverage,
+            monthsRemaining: monthsRemaining,
+            totalMonths: totalMonths
+        )
+    }
+}
+
+struct MonthlyAnalysis {
+    let monthlyAllowance: Int
+    let currentMonthlyAverage: Int
+    let recommendedMonthlyMiles: Int
+    let isOnTrack: Bool
+    let projectedOverage: Int
+    let monthsRemaining: Int
+    let totalMonths: Int
+}
+
+struct MonthlyPacingCard: View {
+    let analysis: MonthlyAnalysis
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Current Pacing")
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .foregroundColor(.primary)
+            
+            HStack {
+                VStack(alignment: .leading) {
+                    Text("Monthly Allowance")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Text("\(analysis.monthlyAllowance) miles")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                }
+                
+                Spacer()
+                
+                VStack(alignment: .trailing) {
+                    Text("Your Average")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Text("\(analysis.currentMonthlyAverage) miles")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundColor(analysis.isOnTrack ? .green : .red)
+                }
+            }
+            
+            // Progress bar
+            let progress = Double(analysis.currentMonthlyAverage) / Double(analysis.monthlyAllowance)
+            ProgressView(value: min(progress, 1.0))
+                .progressViewStyle(LinearProgressViewStyle(tint: analysis.isOnTrack ? .green : .red))
+        }
+    }
+}
+
+struct MonthlyRecommendationCard: View {
+    let analysis: MonthlyAnalysis
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Recommendation")
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .foregroundColor(.primary)
+            
+            if analysis.isOnTrack {
+                Text("✅ You're on track! Keep driving at your current pace of \(analysis.currentMonthlyAverage) miles per month.")
+                    .font(.caption)
+                    .foregroundColor(.green)
+            } else {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("⚠️ You're driving too much. To stay within your lease limit:")
+                        .font(.caption)
+                        .foregroundColor(.orange)
+                    
+                    Text("• Drive no more than \(analysis.recommendedMonthlyMiles) miles per month")
+                        .font(.caption)
+                        .foregroundColor(.primary)
+                        .padding(.leading, 8)
+                    
+                    if analysis.projectedOverage > 0 {
+                        Text("• Or reduce by \(analysis.currentMonthlyAverage - analysis.recommendedMonthlyMiles) miles per month")
+                            .font(.caption)
+                            .foregroundColor(.primary)
+                            .padding(.leading, 8)
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct MonthlyTrendCard: View {
+    let analysis: MonthlyAnalysis
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Projection")
+                .font(.subheadline)
+                .fontWeight(.semibold)
+                .foregroundColor(.primary)
+            
+            HStack {
+                VStack(alignment: .leading) {
+                    Text("Months Remaining")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Text("\(analysis.monthsRemaining)")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                }
+                
+                Spacer()
+                
+                VStack(alignment: .trailing) {
+                    Text("Projected Overage")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Text(analysis.projectedOverage > 0 ? "+\(analysis.projectedOverage) miles" : "On track")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundColor(analysis.projectedOverage > 0 ? .red : .green)
+                }
+            }
+        }
+    }
+}
+
+struct DisclaimerView: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Image(systemName: "info.circle")
+                    .foregroundColor(.secondary)
+                Text("Legal Disclaimer")
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.secondary)
+            }
+            
+            Text("This app provides estimates and calculations for informational purposes only. Mileage calculations, projections, and cost estimates are approximations and should not be considered as legal, financial, or professional advice. Always verify information with your lease agreement and consult with appropriate professionals for legal and financial decisions.")
+                .font(.caption2)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.leading)
+        }
+        .padding()
+        .background(Color(.systemGray6))
+        .cornerRadius(8)
+        .overlay(
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(Color(.systemGray4), lineWidth: 0.5)
         )
     }
 }

@@ -25,6 +25,7 @@
 		A1234567890123456789017A /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1234567890123456789017B /* HistoryView.swift */; };
 		A1234567890123456789017C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1234567890123456789017D /* SettingsView.swift */; };
 		A1234567890123456789017E /* LeaseCalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1234567890123456789017F /* LeaseCalculatorTests.swift */; };
+		A123456789012345678901BF /* EndDateSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A123456789012345678901BE /* EndDateSelectionView.swift */; };
 		A1234567890123456789018A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1234567890123456789018B /* Assets.xcassets */; };
 		A1234567890123456789018C /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1234567890123456789018D /* Preview Assets.xcassets */; };
 /* End PBXBuildFile section */
@@ -40,8 +41,6 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A1234567890123456789019B /* LeaseMilesTracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LeaseMilesTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A1234567890123456789019C /* LeaseMilesTrackerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LeaseMilesTrackerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1234567890123456789012B /* LeaseMilesTrackerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LeaseMilesTrackerApp.swift; sourceTree = "<group>"; };
 		A1234567890123456789012D /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		A1234567890123456789012F /* LeaseSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LeaseSettings.swift; sourceTree = "<group>"; };
@@ -60,8 +59,11 @@
 		A1234567890123456789017B /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
 		A1234567890123456789017D /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		A1234567890123456789017F /* LeaseCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LeaseCalculatorTests.swift; sourceTree = "<group>"; };
+		A123456789012345678901BE /* EndDateSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndDateSelectionView.swift; sourceTree = "<group>"; };
 		A1234567890123456789018B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A1234567890123456789018D /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
+		A1234567890123456789019B /* LeaseMilesTracker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LeaseMilesTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1234567890123456789019C /* LeaseMilesTrackerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LeaseMilesTrackerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1234567890123456789019D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1234567890123456789019E /* LeaseMilesTrackerTests-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "LeaseMilesTrackerTests-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -144,6 +146,7 @@
 				A123456789012345678901A9 /* Dashboard */,
 				A123456789012345678901AA /* Entries */,
 				A123456789012345678901AB /* Settings */,
+				A123456789012345678901C0 /* Common */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -189,6 +192,14 @@
 				A1234567890123456789017D /* SettingsView.swift */,
 			);
 			path = Settings;
+			sourceTree = "<group>";
+		};
+		A123456789012345678901C0 /* Common */ = {
+			isa = PBXGroup;
+			children = (
+				A123456789012345678901BE /* EndDateSelectionView.swift */,
+			);
+			path = Common;
 			sourceTree = "<group>";
 		};
 		A123456789012345678901AC /* LeaseMilesTrackerTests */ = {
@@ -334,6 +345,7 @@
 				A1234567890123456789016E /* EditEntryView.swift in Sources */,
 				A1234567890123456789017A /* HistoryView.swift in Sources */,
 				A1234567890123456789017C /* SettingsView.swift in Sources */,
+				A123456789012345678901BF /* EndDateSelectionView.swift in Sources */,
 				A1234567890123456789012A /* LeaseMilesTrackerApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -484,6 +496,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"LeaseMilesTracker/Preview Content\"";
+				DEVELOPMENT_TEAM = 4JST9M29T9;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -512,6 +525,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"LeaseMilesTracker/Preview Content\"";
+				DEVELOPMENT_TEAM = 4JST9M29T9;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -573,15 +587,6 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A123456789012345678901B7 /* Build configuration list for PBXProject "LeaseMilesTracker" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				A123456789012345678901B8 /* Debug */,
-				A123456789012345678901B9 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		A123456789012345678901AF /* Build configuration list for PBXNativeTarget "LeaseMilesTracker" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -596,6 +601,15 @@
 			buildConfigurations = (
 				A123456789012345678901BC /* Debug */,
 				A123456789012345678901BD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A123456789012345678901B7 /* Build configuration list for PBXProject "LeaseMilesTracker" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A123456789012345678901B8 /* Debug */,
+				A123456789012345678901B9 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

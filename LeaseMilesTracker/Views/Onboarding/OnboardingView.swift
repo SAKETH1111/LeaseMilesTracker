@@ -8,6 +8,8 @@ struct OnboardingView: View {
     
     @State private var leaseStartDate = Date()
     @State private var leaseEndDate = Calendar.current.date(byAdding: .year, value: 3, to: Date()) ?? Date()
+    @State private var endDateSelectionType: EndDateSelectionType = .preset
+    @State private var presetYears = 3
     @State private var startingOdometer = ""
     @State private var allowedMilesTotal = ""
     @State private var costPerMile = ""
@@ -34,7 +36,13 @@ struct OnboardingView: View {
             Form {
                 Section("Lease Details") {
                     DatePicker("Lease Start Date", selection: $leaseStartDate, displayedComponents: .date)
-                    DatePicker("Lease End Date", selection: $leaseEndDate, displayedComponents: .date)
+                    
+                    EndDateSelectionView(
+                        selectionType: $endDateSelectionType,
+                        presetYears: $presetYears,
+                        manualEndDate: $leaseEndDate,
+                        leaseStartDate: leaseStartDate
+                    )
                 }
                 
                 Section("Odometer") {
@@ -128,6 +136,8 @@ struct OnboardingView: View {
             let settings = LeaseSettings(
                 leaseStartDate: leaseStartDate,
                 leaseEndDate: leaseEndDate,
+                endDateSelectionType: endDateSelectionType,
+                presetYears: presetYears,
                 startingOdometer: Int(startingOdometer) ?? 0,
                 allowedMilesTotal: Int(allowedMilesTotal) ?? 0,
                 costPerMile: Decimal(string: costPerMile) ?? 0,
