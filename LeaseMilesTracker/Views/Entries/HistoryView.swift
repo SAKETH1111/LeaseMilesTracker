@@ -80,9 +80,10 @@ struct HistoryView: View {
             } message: {
                 Text("Are you sure you want to delete this entry?")
             }
-            .sheet(isPresented: $showingEditSheet) {
+            .fullScreenCover(isPresented: $showingEditSheet) {
                 if let entry = entryToEdit {
                     EditEntryView(entry: entry)
+                        .environment(\.modelContext, modelContext)
                 }
             }
             .sheet(isPresented: $showingExportSheet) {

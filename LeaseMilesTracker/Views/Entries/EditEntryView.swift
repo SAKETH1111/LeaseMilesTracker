@@ -28,42 +28,48 @@ struct EditEntryView: View {
     
     var body: some View {
         NavigationView {
-            Form {
-                Section("Entry Details") {
-                    DatePicker("Date", selection: $date, displayedComponents: .date)
-                    
-                    HStack {
-                        Text("Odometer")
-                        Spacer()
-                        TextField("0", text: $odometer)
-                            .keyboardType(.numberPad)
-                            .multilineTextAlignment(.trailing)
-                    }
-                    
-                    VStack(alignment: .leading) {
-                        Text("Notes (Optional)")
-                        TextField("Add any notes...", text: $notes, axis: .vertical)
-                            .lineLimit(3...6)
-                    }
-                }
+            VStack {
+                Text("Edit Entry - Odometer: \(entry.odometer)")
+                    .font(.title)
+                    .padding()
                 
-                if let settingsStore = settingsStore,
-                   let settings = settingsStore.getSettings() {
-                    Section("Previous Reading") {
-                        if let mileageStore = mileageStore,
-                           let previousEntry = mileageStore.getPreviousEntry(before: date) {
-                            HStack {
-                                Text("Previous Reading")
-                                Spacer()
-                                Text("\(previousEntry.odometer.formattedNumber) on \(previousEntry.date, formatter: Formatters.shortDate)")
-                                    .foregroundColor(.secondary)
-                            }
-                        } else {
-                            HStack {
-                                Text("Starting Odometer")
-                                Spacer()
-                                Text(settings.startingOdometer.formattedNumber)
-                                    .foregroundColor(.secondary)
+                Form {
+                    Section("Entry Details") {
+                        DatePicker("Date", selection: $date, displayedComponents: .date)
+                        
+                        HStack {
+                            Text("Odometer")
+                            Spacer()
+                            TextField("0", text: $odometer)
+                                .keyboardType(.numberPad)
+                                .multilineTextAlignment(.trailing)
+                        }
+                        
+                        VStack(alignment: .leading) {
+                            Text("Notes (Optional)")
+                            TextField("Add any notes...", text: $notes, axis: .vertical)
+                                .lineLimit(3...6)
+                        }
+                    }
+                    
+                    if let settingsStore = settingsStore,
+                       let settings = settingsStore.getSettings() {
+                        Section("Previous Reading") {
+                            if let mileageStore = mileageStore,
+                               let previousEntry = mileageStore.getPreviousEntry(before: date) {
+                                HStack {
+                                    Text("Previous Reading")
+                                    Spacer()
+                                    Text("\(previousEntry.odometer.formattedNumber) on \(previousEntry.date, formatter: Formatters.shortDate)")
+                                        .foregroundColor(.secondary)
+                                }
+                            } else {
+                                HStack {
+                                    Text("Starting Odometer")
+                                    Spacer()
+                                    Text(settings.startingOdometer.formattedNumber)
+                                        .foregroundColor(.secondary)
+                                }
                             }
                         }
                     }
