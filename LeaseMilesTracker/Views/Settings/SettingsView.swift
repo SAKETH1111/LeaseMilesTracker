@@ -5,107 +5,111 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var settings: [LeaseSettings]
     
-    @StateObject private var settingsStore: LeaseSettingsStore
-    @StateObject private var notificationManager = NotificationManager.shared
+    @State private var settingsStore: LeaseSettingsStore?
+    @ObservedObject private var notificationManager = NotificationManager.shared
     
     @State private var showingResetAlert = false
     @State private var showingOnboarding = false
     @State private var notificationPermissionStatus: UNAuthorizationStatus = .notDetermined
+    @State private var isLoading = true
     
     init() {
         print("SettingsView init called")
-        // We'll initialize the store properly in onAppear
-        do {
-            let container = try ModelContainer(for: LeaseSettings.self, MileageEntry.self)
-            _settingsStore = StateObject(wrappedValue: LeaseSettingsStore(modelContext: ModelContext(container)))
-            print("SettingsView init completed successfully")
-        } catch {
-            print("SettingsView init error: \(error)")
-            fatalError("Could not initialize ModelContainer: \(error)")
-        }
+        // Store will be initialized in onAppear with the environment context
+        print("SettingsView init completed successfully")
+    }
+    
+    private var currentSettings: LeaseSettings? {
+        guard !isLoading else { return nil }
+        return settings.first
     }
     
     var body: some View {
-        NavigationView {
-            List {
-                // Debug logging
-                let _ = print("SettingsView body called - settings count: \(settings.count)")
-                
-                if let settings = settings.first {
-                    Section("Lease Details") {
-                        NavigationLink("Edit Lease Settings") {
-                            EditLeaseSettingsView(settings: settings)
-                        }
-                    }
+        Group {
+            if isLoading {
+                ProgressView("Loading...")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    // Debug logging
+                    let _ = print("SettingsView body called - settings count: \(settings.count)")
                     
-                    Section("Notifications") {
-                        Toggle("Monthly Reminder", isOn: Binding(
-                            get: { settings.reminderDayOfMonth != nil },
-                            set: { enabled in
-                                if enabled {
-                                    settings.reminderDayOfMonth = 1
-                                } else {
-                                    settings.reminderDayOfMonth = nil
-                                    Task {
-                                        await notificationManager.cancelAllNotifications()
+                    if let firstSettings = currentSettings {
+                        Section("Lease Details") {
+                            NavigationLink("Edit Lease Settings") {
+                                EditLeaseSettingsView(settings: firstSettings)
+                            }
+                        }
+                        
+                        Section("Notifications") {
+                            Toggle("Monthly Reminder", isOn: Binding(
+                                get: { firstSettings.reminderDayOfMonth != nil },
+                                set: { enabled in
+                                    if enabled {
+                                        firstSettings.reminderDayOfMonth = 1
+                                    } else {
+                                        firstSettings.reminderDayOfMonth = nil
+                                        Task {
+                                            await notificationManager.cancelAllNotifications()
+                                        }
+                                    }
+                                    settingsStore?.saveSettings(firstSettings)
+                                }
+                            ))
+                            
+                            if firstSettings.reminderDayOfMonth != nil {
+                                Picker("Day of Month", selection: Binding(
+                                    get: { firstSettings.reminderDayOfMonth ?? 1 },
+                                    set: { day in
+                                        firstSettings.reminderDayOfMonth = day
+                                        settingsStore?.saveSettings(firstSettings)
+                                        Task {
+                                            await notificationManager.scheduleMonthlyReminder(dayOfMonth: day)
+                                        }
+                                    }
+                                )) {
+                                    ForEach(1...28, id: \.self) { day in
+                                        Text("\(day)").tag(day)
                                     }
                                 }
-                                settingsStore.saveSettings(settings)
                             }
-                        ))
-                        
-                        if settings.reminderDayOfMonth != nil {
-                            Picker("Day of Month", selection: Binding(
-                                get: { settings.reminderDayOfMonth ?? 1 },
-                                set: { day in
-                                    settings.reminderDayOfMonth = day
-                                    settingsStore.saveSettings(settings)
-                                    Task {
-                                        await notificationManager.scheduleMonthlyReminder(dayOfMonth: day)
+                            
+                            Button("Request Notification Permission") {
+                                Task {
+                                    let granted = await notificationManager.requestPermission()
+                                    if granted && firstSettings.reminderDayOfMonth != nil {
+                                        await notificationManager.scheduleMonthlyReminder(dayOfMonth: firstSettings.reminderDayOfMonth!)
                                     }
                                 }
-                            )) {
-                                ForEach(1...28, id: \.self) { day in
-                                    Text("\(day)").tag(day)
-                                }
                             }
+                            .disabled(notificationPermissionStatus == .authorized)
                         }
                         
-                        Button("Request Notification Permission") {
-                            Task {
-                                let granted = await notificationManager.requestPermission()
-                                if granted && settings.reminderDayOfMonth != nil {
-                                    await notificationManager.scheduleMonthlyReminder(dayOfMonth: settings.reminderDayOfMonth!)
-                                }
+                        Section("Data") {
+                            Button("Export Data") {
+                                // Export functionality would be implemented here
+                                // For now, this is a placeholder
+                            }
+                            
+                            Button("Reset All Data", role: .destructive) {
+                                showingResetAlert = true
                             }
                         }
-                        .disabled(notificationPermissionStatus == .authorized)
-                    }
-                    
-                    Section("Data") {
-                        Button("Export Data") {
-                            // Export functionality would be implemented here
-                            // For now, this is a placeholder
-                        }
-                        
-                        Button("Reset All Data", role: .destructive) {
-                            showingResetAlert = true
-                        }
-                    }
-                } else {
-                    Section {
-                        Button("Setup Lease") {
-                            showingOnboarding = true
+                    } else {
+                        Section {
+                            Button("Setup Lease") {
+                                showingOnboarding = true
+                            }
                         }
                     }
                 }
+                .navigationTitle("Settings")
             }
-            .navigationTitle("Settings")
         }
         .alert("Reset All Data", isPresented: $showingResetAlert) {
             Button("Cancel", role: .cancel) { }
             Button("Reset", role: .destructive) {
-                settingsStore.deleteAllData()
+                settingsStore?.deleteAllData()
             }
         } message: {
             Text("This will permanently delete all lease settings and mileage entries. This action cannot be undone.")
@@ -114,7 +118,14 @@ struct SettingsView: View {
             OnboardingView()
         }
         .onAppear {
-            // Store is already initialized in init()
+            // Initialize store with the environment model context
+            settingsStore = LeaseSettingsStore(modelContext: modelContext)
+            
+            // Add a small delay to ensure SwiftData is fully initialized
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                isLoading = false
+            }
+            
             Task {
                 let notificationSettings = await notificationManager.getNotificationSettings()
                 await MainActor.run {
@@ -127,9 +138,10 @@ struct SettingsView: View {
 
 struct EditLeaseSettingsView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
     
-    @StateObject private var settingsStore: LeaseSettingsStore
-    @StateObject private var notificationManager = NotificationManager.shared
+    @State private var settingsStore: LeaseSettingsStore?
+    @ObservedObject private var notificationManager = NotificationManager.shared
     
     let settings: LeaseSettings
     
@@ -147,6 +159,7 @@ struct EditLeaseSettingsView: View {
     @State private var showingError = false
     @State private var errorMessage = ""
     @State private var isSaving = false
+    @State private var isLoading = true
     
     init(settings: LeaseSettings) {
         self.settings = settings
@@ -161,104 +174,109 @@ struct EditLeaseSettingsView: View {
         _lowMilesThresholdPercent = State(initialValue: settings.lowMilesThresholdPercent)
         _hasReminder = State(initialValue: settings.reminderDayOfMonth != nil)
         
-        // We'll initialize the store properly in onAppear
-        do {
-            let container = try ModelContainer(for: LeaseSettings.self, MileageEntry.self)
-            _settingsStore = StateObject(wrappedValue: LeaseSettingsStore(modelContext: ModelContext(container)))
-        } catch {
-            fatalError("Could not initialize ModelContainer: \(error)")
-        }
+        // Store will be initialized in onAppear with the environment context
     }
     
     var body: some View {
-        NavigationView {
-            Form {
-                Section("Lease Details") {
-                    DatePicker("Lease Start Date", selection: $leaseStartDate, displayedComponents: .date)
-                    
-                    EndDateSelectionView(
-                        selectionType: $endDateSelectionType,
-                        presetYears: $presetYears,
-                        manualEndDate: $leaseEndDate,
-                        leaseStartDate: leaseStartDate
-                    )
+        Group {
+            if isLoading {
+                ProgressView("Loading...")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                Form {
+            Section("Lease Details") {
+                DatePicker("Lease Start Date", selection: $leaseStartDate, displayedComponents: .date)
+                
+                EndDateSelectionView(
+                    selectionType: $endDateSelectionType,
+                    presetYears: $presetYears,
+                    manualEndDate: $leaseEndDate,
+                    leaseStartDate: leaseStartDate
+                )
+            }
+            
+            Section("Odometer") {
+                HStack {
+                    Text("Starting Odometer")
+                    Spacer()
+                    TextField("0", text: $startingOdometer)
+                        .keyboardType(.numberPad)
+                        .multilineTextAlignment(.trailing)
                 }
                 
-                Section("Odometer") {
-                    HStack {
-                        Text("Starting Odometer")
-                        Spacer()
-                        TextField("0", text: $startingOdometer)
-                            .keyboardType(.numberPad)
-                            .multilineTextAlignment(.trailing)
-                    }
-                    
-                    HStack {
-                        Text("Allowed Miles Total")
-                        Spacer()
-                        TextField("36000", text: $allowedMilesTotal)
-                            .keyboardType(.numberPad)
-                            .multilineTextAlignment(.trailing)
-                    }
+                HStack {
+                    Text("Allowed Miles Total")
+                    Spacer()
+                    TextField("36000", text: $allowedMilesTotal)
+                        .keyboardType(.numberPad)
+                        .multilineTextAlignment(.trailing)
                 }
-                
-                Section("Costs") {
-                    HStack {
-                        Text("Cost Per Mile")
-                        Spacer()
-                        TextField("0.25", text: $costPerMile)
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                    }
+            }
+            
+            Section("Costs") {
+                HStack {
+                    Text("Cost Per Mile")
+                    Spacer()
+                    TextField("0.25", text: $costPerMile)
+                        .keyboardType(.decimalPad)
+                        .multilineTextAlignment(.trailing)
                 }
+            }
+            
+            Section("Reminders") {
+                Toggle("Monthly Reminder", isOn: $hasReminder)
                 
-                Section("Reminders") {
-                    Toggle("Monthly Reminder", isOn: $hasReminder)
-                    
-                    if hasReminder {
-                        Picker("Day of Month", selection: $reminderDayOfMonth) {
-                            ForEach(1...28, id: \.self) { day in
-                                Text("\(day)").tag(day)
-                            }
+                if hasReminder {
+                    Picker("Day of Month", selection: $reminderDayOfMonth) {
+                        ForEach(1...28, id: \.self) { day in
+                            Text("\(day)").tag(day)
                         }
                     }
                 }
-                
-                Section("Thresholds") {
-                    HStack {
-                        Text("Low Miles Alert")
-                        Spacer()
-                        TextField("90", value: $lowMilesThresholdPercent, format: .number)
-                            .keyboardType(.numberPad)
-                            .multilineTextAlignment(.trailing)
-                        Text("%")
-                    }
+            }
+            
+            Section("Thresholds") {
+                HStack {
+                    Text("Low Miles Alert")
+                    Spacer()
+                    TextField("90", value: $lowMilesThresholdPercent, format: .number)
+                        .keyboardType(.numberPad)
+                        .multilineTextAlignment(.trailing)
+                    Text("%")
                 }
             }
-            .navigationTitle("Edit Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
-                        dismiss()
+                }
+                .navigationTitle("Edit Settings")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarLeading) {
+                        Button("Cancel") {
+                            dismiss()
+                        }
+                    }
+                    
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Button("Save") {
+                            saveSettings()
+                        }
+                        .disabled(isSaving || !isFormValid)
                     }
                 }
-                
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Save") {
-                        saveSettings()
-                    }
-                    .disabled(isSaving || !isFormValid)
+                .alert("Error", isPresented: $showingError) {
+                    Button("OK") { }
+                } message: {
+                    Text(errorMessage)
                 }
-            }
-            .alert("Error", isPresented: $showingError) {
-                Button("OK") { }
-            } message: {
-                Text(errorMessage)
             }
         }
         .onAppear {
-            // Store is already initialized in init()
+            // Initialize store with the environment model context
+            settingsStore = LeaseSettingsStore(modelContext: modelContext)
+            
+            // Add a small delay to ensure SwiftData is fully initialized
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                isLoading = false
+            }
         }
     }
     
@@ -288,7 +306,7 @@ struct EditLeaseSettingsView: View {
             settings.reminderDayOfMonth = hasReminder ? reminderDayOfMonth : nil
             settings.lowMilesThresholdPercent = lowMilesThresholdPercent
             
-            settingsStore.saveSettings(settings)
+            settingsStore?.saveSettings(settings)
             
             if hasReminder {
                 let granted = await notificationManager.requestPermission()

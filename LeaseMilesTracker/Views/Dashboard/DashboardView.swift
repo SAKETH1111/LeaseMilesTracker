@@ -6,22 +6,15 @@ struct DashboardView: View {
     @Query private var settings: [LeaseSettings]
     @Query private var entries: [MileageEntry]
     
-    @StateObject private var settingsStore: LeaseSettingsStore
-    @StateObject private var mileageStore: MileageStore
+    @State private var settingsStore: LeaseSettingsStore?
+    @State private var mileageStore: MileageStore?
     @StateObject private var notificationManager = NotificationManager.shared
     
     @State private var showingAddEntry = false
     @State private var showingWarning = false
     
     init() {
-        // We'll initialize the stores properly in onAppear
-        do {
-            let container = try ModelContainer(for: LeaseSettings.self, MileageEntry.self)
-            _settingsStore = StateObject(wrappedValue: LeaseSettingsStore(modelContext: ModelContext(container)))
-            _mileageStore = StateObject(wrappedValue: MileageStore(modelContext: ModelContext(container)))
-        } catch {
-            fatalError("Could not initialize ModelContainer: \(error)")
-        }
+        // Stores will be initialized in onAppear with the environment context
     }
     
     var body: some View {
@@ -43,7 +36,9 @@ struct DashboardView: View {
             AddEntryView()
         }
         .onAppear {
-            // Stores are already initialized in init()
+            // Initialize stores with the environment model context
+            settingsStore = LeaseSettingsStore(modelContext: modelContext)
+            mileageStore = MileageStore(modelContext: modelContext)
         }
     }
 }
@@ -103,9 +98,9 @@ struct DashboardMetrics: View {
                 )
                 
                 MetricCard(
-                    title: "Months Left",
-                    value: "\(snapshot.monthsLeft)",
-                    subtitle: "months",
+                    title: "Time Left",
+                    value: "\(snapshot.monthsLeft)m \(snapshot.daysLeft % 30)d",
+                    subtitle: "months and days",
                     color: .orange,
                     systemImage: "calendar"
                 )
@@ -190,7 +185,11 @@ struct WarningContent: View {
     var body: some View {
         if isProjectedOverage {
             VStack(alignment: .leading, spacing: 4) {
-                Text("You're projected to exceed your lease mileage by \(snapshot.projectedOverage) miles.")
+                Text("Projected miles at lease end: \(snapshot.projectedMilesAtEnd)")
+                    .font(.subheadline)
+                    .foregroundColor(.primary)
+                
+                Text("Overage: \(snapshot.projectedOverage) miles")
                     .font(.subheadline)
                     .foregroundColor(.primary)
                 
@@ -278,15 +277,16 @@ struct MonthlyAnalysisView: View {
     private func calculateMonthlyAnalysis(settings: LeaseSettings, snapshot: LeaseSnapshot) -> MonthlyAnalysis {
         let totalMonths = Calendar.current.dateComponents([.month], from: settings.leaseStartDate, to: settings.leaseEndDate).month ?? 1
         let monthsElapsed = Calendar.current.dateComponents([.month], from: settings.leaseStartDate, to: Date()).month ?? 0
-        let monthsRemaining = max(1, totalMonths - monthsElapsed)
+        // Use the same months calculation as the main calculator for consistency
+        let monthsRemaining = snapshot.monthsLeft
         
         let monthlyAllowance = settings.allowedMilesTotal / totalMonths
         let currentMonthlyAverage = monthsElapsed > 0 ? snapshot.milesDriven / monthsElapsed : 0
         let recommendedMonthlyMiles = snapshot.remainingMiles / monthsRemaining
         
         let isOnTrack = currentMonthlyAverage <= monthlyAllowance
-        let projectedEndMiles = snapshot.milesDriven + (currentMonthlyAverage * monthsRemaining)
-        let projectedOverage = max(0, projectedEndMiles - settings.allowedMilesTotal)
+        // Use the same projected overage calculation as the main calculator for consistency
+        let projectedOverage = snapshot.projectedOverage
         
         return MonthlyAnalysis(
             monthlyAllowance: monthlyAllowance,
@@ -295,6 +295,7 @@ struct MonthlyAnalysisView: View {
             isOnTrack: isOnTrack,
             projectedOverage: projectedOverage,
             monthsRemaining: monthsRemaining,
+            daysRemaining: snapshot.daysLeft,
             totalMonths: totalMonths
         )
     }
@@ -307,6 +308,7 @@ struct MonthlyAnalysis {
     let isOnTrack: Bool
     let projectedOverage: Int
     let monthsRemaining: Int
+    let daysRemaining: Int
     let totalMonths: Int
 }
 
@@ -322,7 +324,7 @@ struct MonthlyPacingCard: View {
             
             HStack {
                 VStack(alignment: .leading) {
-                    Text("Monthly Allowance")
+                    Text("Required Miles")
                         .font(.caption)
                         .foregroundColor(.secondary)
                     Text("\(analysis.monthlyAllowance) miles")
@@ -400,10 +402,10 @@ struct MonthlyTrendCard: View {
             
             HStack {
                 VStack(alignment: .leading) {
-                    Text("Months Remaining")
+                    Text("Time Remaining")
                         .font(.caption)
                         .foregroundColor(.secondary)
-                    Text("\(analysis.monthsRemaining)")
+                    Text("\(analysis.monthsRemaining)m \(analysis.daysRemaining % 30)d")
                         .font(.caption)
                         .fontWeight(.medium)
                 }

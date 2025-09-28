@@ -3,7 +3,7 @@ import SwiftData
 
 struct OnboardingView: View {
     @Environment(\.modelContext) private var modelContext
-    @StateObject private var settingsStore: LeaseSettingsStore
+    @State private var settingsStore: LeaseSettingsStore?
     @StateObject private var notificationManager = NotificationManager.shared
     
     @State private var leaseStartDate = Date()
@@ -22,13 +22,7 @@ struct OnboardingView: View {
     @State private var isSaving = false
     
     init() {
-        // We'll initialize the store properly in onAppear
-        do {
-            let container = try ModelContainer(for: LeaseSettings.self, MileageEntry.self)
-            _settingsStore = StateObject(wrappedValue: LeaseSettingsStore(modelContext: ModelContext(container)))
-        } catch {
-            fatalError("Could not initialize ModelContainer: \(error)")
-        }
+        // Store will be initialized in onAppear with the environment context
     }
     
     var body: some View {
@@ -113,7 +107,8 @@ struct OnboardingView: View {
             }
         }
         .onAppear {
-            // Store is already initialized in init()
+            // Initialize store with the environment model context
+            settingsStore = LeaseSettingsStore(modelContext: modelContext)
         }
     }
     
@@ -146,7 +141,7 @@ struct OnboardingView: View {
             )
             
             await MainActor.run {
-                settingsStore.saveSettings(settings)
+                settingsStore?.saveSettings(settings)
                 
                 if hasReminder {
                     Task {

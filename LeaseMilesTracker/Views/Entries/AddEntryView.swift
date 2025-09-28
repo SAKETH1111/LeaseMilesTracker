@@ -5,8 +5,8 @@ struct AddEntryView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     
-    @StateObject private var settingsStore: LeaseSettingsStore
-    @StateObject private var mileageStore: MileageStore
+    @State private var settingsStore: LeaseSettingsStore?
+    @State private var mileageStore: MileageStore?
     @StateObject private var notificationManager = NotificationManager.shared
     
     @State private var date = Date()
@@ -17,14 +17,7 @@ struct AddEntryView: View {
     @State private var isSaving = false
     
     init() {
-        // We'll initialize the stores properly in onAppear
-        do {
-            let container = try ModelContainer(for: LeaseSettings.self, MileageEntry.self)
-            _settingsStore = StateObject(wrappedValue: LeaseSettingsStore(modelContext: ModelContext(container)))
-            _mileageStore = StateObject(wrappedValue: MileageStore(modelContext: ModelContext(container)))
-        } catch {
-            fatalError("Could not initialize ModelContainer: \(error)")
-        }
+        // Stores will be initialized in onAppear with the environment context
     }
     
     var body: some View {
@@ -48,9 +41,11 @@ struct AddEntryView: View {
                     }
                 }
                 
-                if let settings = settingsStore.getSettings() {
+                if let settingsStore = settingsStore,
+                   let settings = settingsStore.getSettings() {
                     Section("Previous Reading") {
-                        if let latestEntry = mileageStore.getLatestEntry() {
+                        if let mileageStore = mileageStore,
+                           let latestEntry = mileageStore.getLatestEntry() {
                             HStack {
                                 Text("Last Reading")
                                 Spacer()
@@ -91,7 +86,9 @@ struct AddEntryView: View {
             }
         }
         .onAppear {
-            // Stores are already initialized in init()
+            // Initialize stores with the environment model context
+            settingsStore = LeaseSettingsStore(modelContext: modelContext)
+            mileageStore = MileageStore(modelContext: modelContext)
         }
     }
     
@@ -102,6 +99,8 @@ struct AddEntryView: View {
     private func saveEntry() {
         guard isFormValid,
               let odometerValue = Int(odometer),
+              let settingsStore = settingsStore,
+              let mileageStore = mileageStore,
               let settings = settingsStore.getSettings() else { return }
         
         isSaving = true

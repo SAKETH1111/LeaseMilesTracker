@@ -129,6 +129,7 @@ final class LeaseCalculatorTests: XCTestCase {
             milesDriven: 33000, // 91.7% of 36000
             remainingMiles: 3000,
             monthsLeft: 12,
+            daysLeft: 365,
             avgMilesPerDay: 30.0,
             projectedMilesAtEnd: 36000,
             projectedOverage: 0,
@@ -157,6 +158,7 @@ final class LeaseCalculatorTests: XCTestCase {
             milesDriven: 20000, // Below threshold
             remainingMiles: 16000,
             monthsLeft: 12,
+            daysLeft: 365,
             avgMilesPerDay: 30.0,
             projectedMilesAtEnd: 40000, // Over limit
             projectedOverage: 4000,
@@ -227,3 +229,4 @@ final class LeaseCalculatorTests: XCTestCase {
         XCTAssertTrue(result.errorMessage?.contains("previous reading") == true)
     }
 }
+

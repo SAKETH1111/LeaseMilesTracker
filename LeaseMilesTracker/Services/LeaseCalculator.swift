@@ -4,6 +4,7 @@ struct LeaseSnapshot {
     let milesDriven: Int
     let remainingMiles: Int
     let monthsLeft: Int
+    let daysLeft: Int
     let avgMilesPerDay: Double
     let projectedMilesAtEnd: Int
     let projectedOverage: Int
@@ -30,6 +31,9 @@ class LeaseCalculator {
         // Calculate months left
         let monthsLeft = max(0, calendar.dateComponents([.month], from: today, to: settings.leaseEndDate).month ?? 0)
         
+        // Calculate days left
+        let daysLeft = max(0, calendar.dateComponents([.day], from: today, to: settings.leaseEndDate).day ?? 0)
+        
         // Calculate days since lease start
         let daysSinceStart = max(1, calendar.dateComponents([.day], from: settings.leaseStartDate, to: today).day ?? 1)
         let avgMilesPerDay = Double(milesDriven) / Double(daysSinceStart)
@@ -47,6 +51,7 @@ class LeaseCalculator {
             milesDriven: milesDriven,
             remainingMiles: remainingMiles,
             monthsLeft: monthsLeft,
+            daysLeft: daysLeft,
             avgMilesPerDay: avgMilesPerDay,
             projectedMilesAtEnd: projectedMilesAtEnd,
             projectedOverage: projectedOverage,

@@ -18,24 +18,26 @@ struct ContentView: View {
 
 struct MainTabView: View {
     var body: some View {
-        TabView {
-            DashboardView()
-                .tabItem {
-                    Image(systemName: "speedometer")
-                    Text("Dashboard")
-                }
-            
-            HistoryView()
-                .tabItem {
-                    Image(systemName: "list.bullet")
-                    Text("History")
-                }
-            
-            SettingsView()
-                .tabItem {
-                    Image(systemName: "gear")
-                    Text("Settings")
-                }
+        NavigationView {
+            TabView {
+                DashboardView()
+                    .tabItem {
+                        Image(systemName: "speedometer")
+                        Text("Dashboard")
+                    }
+                
+                HistoryView()
+                    .tabItem {
+                        Image(systemName: "list.bullet")
+                        Text("History")
+                    }
+                
+                SettingsView()
+                    .tabItem {
+                        Image(systemName: "gear")
+                        Text("Settings")
+                    }
+            }
         }
     }
 }

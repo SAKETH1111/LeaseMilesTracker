@@ -6,23 +6,18 @@ struct HistoryView: View {
     @Query private var settings: [LeaseSettings]
     @Query(sort: \MileageEntry.date, order: .reverse) private var entries: [MileageEntry]
     
-    @StateObject private var settingsStore: LeaseSettingsStore
-    @StateObject private var mileageStore: MileageStore
+    @State private var settingsStore: LeaseSettingsStore?
+    @State private var mileageStore: MileageStore?
     
     @State private var showingDeleteAlert = false
     @State private var entryToDelete: MileageEntry?
+    @State private var showingEditSheet = false
+    @State private var entryToEdit: MileageEntry?
     @State private var showingExportSheet = false
     @State private var exportURL: URL?
     
     init() {
-        // We'll initialize the stores properly in onAppear
-        do {
-            let container = try ModelContainer(for: LeaseSettings.self, MileageEntry.self)
-            _settingsStore = StateObject(wrappedValue: LeaseSettingsStore(modelContext: ModelContext(container)))
-            _mileageStore = StateObject(wrappedValue: MileageStore(modelContext: ModelContext(container)))
-        } catch {
-            fatalError("Could not initialize ModelContainer: \(error)")
-        }
+        // Stores will be initialized in onAppear with the environment context
     }
     
     var body: some View {
@@ -57,8 +52,8 @@ struct HistoryView: View {
                                 }
                                 
                                 Button("Edit") {
-                                    // Edit functionality would be implemented here
-                                    // For now, this is a placeholder
+                                    entryToEdit = entry
+                                    showingEditSheet = true
                                 }
                             }
                         }
@@ -79,11 +74,16 @@ struct HistoryView: View {
                 Button("Cancel", role: .cancel) { }
                 Button("Delete", role: .destructive) {
                     if let entry = entryToDelete {
-                        mileageStore.deleteEntry(entry)
+                        mileageStore?.deleteEntry(entry)
                     }
                 }
             } message: {
                 Text("Are you sure you want to delete this entry?")
+            }
+            .sheet(isPresented: $showingEditSheet) {
+                if let entry = entryToEdit {
+                    EditEntryView(entry: entry)
+                }
             }
             .sheet(isPresented: $showingExportSheet) {
                 if let url = exportURL {
@@ -92,7 +92,9 @@ struct HistoryView: View {
             }
         }
         .onAppear {
-            // Stores are already initialized in init()
+            // Initialize stores with the environment model context
+            settingsStore = LeaseSettingsStore(modelContext: modelContext)
+            mileageStore = MileageStore(modelContext: modelContext)
         }
     }
     
